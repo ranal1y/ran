@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Farmoow - Smart Livestock Management</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#065f46">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="logo.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+        main { height: calc(100vh - 120px); }
+        @media (min-width: 768px) { main { height: 100vh; } }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 overflow-hidden select-none">
+
+    <div id="loading-screen" class="fixed inset-0 bg-emerald-800 z-50 flex flex-col justify-center items-center text-white transition-opacity duration-500">
+        <div class="relative mb-4 animate-bounce text-6xl">
+            <i class="fa-solid fa-cow"></i>
+        </div>
+        <h1 class="text-3xl font-bold tracking-wider">Farmoow</h1>
+        <p class="text-emerald-200 text-xs mt-1 animate-pulse">Menghubungkan Perangkat & Memuat Data...</p>
+        <button onclick="hilangkanLoadingTerpaksa()" class="mt-8 text-[10px] bg-emerald-700/50 hover:bg-emerald-700 px-3 py-1.5 rounded-xl text-emerald-200 transition border border-emerald-600/30">
+            Lewati Loading (Masuk Manual)
+        </button>
+    </div>
+
+    <div id="login-page" class="fixed inset-0 bg-gradient-to-br from-emerald-900 to-teal-800 z-40 flex justify-center items-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-6">
+            <div class="flex flex-col items-center justify-center text-center">
+                <div class="w-full flex justify-center mb-4">
+                    <img src="https://lh3.googleusercontent.com/d/1-MXmgHO3ecRd_qNXxTZGePdIwXhyyJEn" alt="Logo Farmoow" class="h-20 mx-aut mb-4 objective content">
+                </div>
+                
+                <h2 class="text-2xl font-bold text-gray-800">Masuk Farmoow</h2>
+                <p class="text-gray-400 text-xs mt-1">Gunakan akun peternakan modern Anda</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold text-gray-500 block mb-1">Email / Username</label>
+                    <input type="text" id="login-user" value="Peternak Cerdas" class="w-full border border-gray-200 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500 block mb-1">Password</label>
+                    <input type="password" value="••••••••" class="w-full border border-gray-200 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl shadow-md transition text-sm">Masuk Sistem</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-interface" class="hidden flex flex-col md:flex-row h-screen overflow-hidden">
+        
+        <aside class="hidden md:flex flex-col w-64 bg-emerald-800 text-white p-5 justify-between">
+            <div>
+                <div class="flex items-center space-x-3 mb-8">
+                    <div class="bg-white p-1.5 rounded-xl shadow-inner flex items-center justify-center">
+                        <img src="https://lh3.googleusercontent.com/d/1-MXmgHO3ecRd_qNXxTZGePdIwXhyyJEn" alt="Farmoow Logo" class="h-10 w-10 object-contain">
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-wide">Farmoow</h1>
+                        <p class="text-xs text-emerald-200">CattleSync Hub System</p>
+                    </div>
+                </div>
+                <nav class="space-y-1" id="desktop-nav"></nav>
+            </div>
+                <div onclick="toggleModal('modal-user-info')" class="border-t border-emerald-700 pt-4 flex items-center space-x-3 text-sm cursor-pointer hover:bg-emerald-700/30 p-2 -mx-2 rounded-xl transition">
+                    <div class="bg-emerald-700 p-2 rounded-full"><i class="fa-solid fa-user-shield"></i></div>
+                    <div>
+                          <p class="font-semibold id-user-label">User</p>
+                          <p class="text-[10px] text-emerald-300">OS: <span class="os-badge">Memuat...</span></p>
+                    </div>
+              </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col h-full overflow-hidden">
+            
+            <div class="md:hidden bg-emerald-800 text-white shadow-md z-30">
+                <div class="flex justify-between items-center px-4 py-3 border-b border-emerald-700/50">
+                    <span class="text-lg font-bold flex items-center gap-2">
+                        <div class="bg-white p-0.5 rounded-lg shadow flex items-center justify-center overflow-hidden">
+                            <img src="https://lh3.googleusercontent.com/d/1-MXmgHO3ecRd_qNXxTZGePdIwXhyyJEn" alt="Farmoow" class="h-8 w-8 object-cover rounded-md">
+                        </div> 
+                        Farmoow
+                    </span>
+                    <span onclick="toggleModal('modal-user-info')" class="text-xs font-semibold bg-emerald-700 px-2 py-0.5 rounded-lg id-user-label">User</span>
+                </div>
+                <div class="flex overflow-x-auto scrollbar-none px-2 py-2 gap-1" id="mobile-nav-scroll"></div>
+            </div>
+
+            <main class="flex-1 overflow-y-auto p-4 md:p-6 pb-12">
+                
+                <section id="page-dashboard" class="page-section active space-y-6">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center">
+                        <div><h2 class="text-lg font-bold text-gray-800">Ringkasan Peternakan</h2><p class="text-xs text-gray-400">Kondisi Kandang Saat Ini</p></div>
+                        <button onclick="toggleModal('modal-notif')" class="p-2 bg-gray-100 text-gray-600 rounded-xl relative"><i class="fa-solid fa-bell"></i><span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span></button>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="bg-white p-3.5 rounded-2xl border border-gray-100"><p class="text-xs text-gray-400">Total Sapi</p><h4 class="text-xl font-bold">120 Ekor</h4></div>
+                        <div class="bg-white p-3.5 rounded-2xl border border-gray-100"><p class="text-xs text-gray-400 text-blue-600">Sapi Sehat</p><h4 class="text-xl font-bold text-blue-600">110 Ekor</h4></div>
+                        <div class="bg-white p-3.5 rounded-2xl border border-gray-100"><p class="text-xs text-gray-400 text-red-500">Sapi Sakit</p><h4 class="text-xl font-bold text-red-500">5 Ekor</h4></div>
+                        <div class="bg-white p-3.5 rounded-2xl border border-gray-100"><p class="text-xs text-gray-400 text-amber-600">Karantina</p><h4 class="text-xl font-bold text-amber-600">5 Ekor</h4></div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                        <h3 class="font-bold text-sm text-gray-700 flex items-center gap-1.5"><i class="fa-solid fa-microchip text-teal-600"></i>Kondisi Lingkungan Kandang (Real-time IoT)</h3>
+                        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-1"><i class="fa-solid fa-temperature-three-quarters text-red-500 mr-1"></i>Suhu Kandang</p>
+                                <p class="font-bold text-gray-800 text-sm md:text-base">26.8 °C</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-1"><i class="fa-solid fa-droplet text-blue-500 mr-1"></i>Kelembapan</p>
+                                <p class="font-bold text-gray-800 text-sm md:text-base">72 %</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-1"><i class="fa-solid fa-wind text-emerald-500 mr-1"></i>Kualitas Udara</p>
+                                <p class="font-bold text-emerald-600 text-sm md:text-base">Sangat Baik</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                        <h3 class="font-bold text-sm text-gray-700">Grafik Pertumbuhan Populasi & Berat Rata-rata</h3>
+                        <div class="h-48 w-full"><canvas id="chartDashboardPertumbuhan"></canvas></div>
+                    </div>
+                </section>
+
+                <section id="page-data-sapi" class="page-section space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg font-bold text-gray-800">Daftar Identitas Sapi</h2>
+                        <button onclick="toggleModal('modal-sapi')" class="bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Tambah Sapi</button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-gray-50 text-gray-500 uppercase font-semibold">
+                                    <tr>
+                                        <th class="p-3">ID Sapi</th>
+                                        <th class="p-3">Tag RFID</th>
+                                        <th class="p-3">Nama</th>
+                                        <th class="p-3">Jenis Ras</th>
+                                        <th class="p-3">Kondisi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 font-medium">
+                                    <tr onclick="pilihSapi('SP001', 'RFID-90871', 'Lembu', 'Limousin', '2 tahun', '450 kg', 'Sehat')" class="cursor-pointer hover:bg-gray-50 transition">
+                                        <td class="p-3 font-bold text-emerald-700">SP001</td><td class="p-3 text-gray-500">RFID-90871</td><td class="p-3">Lembu</td><td class="p-3">Limousin</td><td class="p-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px]">Sehat</span></td>
+                                    </tr>
+                                    <tr onclick="pilihSapi('SP002', 'RFID-90872', 'Bimo', 'Simental', '1.5 tahun', '390 kg', 'Sehat')" class="cursor-pointer hover:bg-gray-50 transition">
+                                        <td class="p-3 font-bold text-emerald-700">SP002</td><td class="p-3 text-gray-500">RFID-90872</td><td class="p-3">Bimo</td><td class="p-3">Simental</td><td class="p-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px]">Sehat</span></td>
+                                    </tr>
+                                    <tr onclick="pilihSapi('SP003', 'RFID-90873', 'Guntur', 'Brahman', '3 tahun', '520 kg', 'Sakit')" class="cursor-pointer hover:bg-gray-50 transition">
+                                        <td class="p-3 font-bold text-emerald-700">SP003</td><td class="p-3 text-gray-500">RFID-90873</td><td class="p-3">Guntur</td><td class="p-3">Brahman</td><td class="p-3"><span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[10px]">Sakit</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm space-y-4">
+                        <div class="flex justify-between items-center border-b pb-2">
+                            <h3 class="font-bold text-sm text-gray-800 flex items-center gap-1.5"><i class="fa-solid fa-address-card text-emerald-700"></i> Informasi Detail Sapi Terpilih</h3>
+                            <span id="det-status-badge" class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-lg text-[10px]">Sehat</span>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-0.5">ID Registrasi</p>
+                                <p id="det-id" class="font-bold text-gray-800 text-sm">SP001</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-0.5">Nama Sapi</p>
+                                <p id="det-nama" class="font-bold text-gray-800 text-sm">Lembu</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-0.5">Jenis Ras</p>
+                                <p id="det-ras" class="font-bold text-gray-800 text-sm">Limousin</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-0.5">Umur Sapi</p>
+                                <p id="det-umur" class="font-bold text-gray-800 text-sm">2 tahun</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <p class="text-gray-400 font-medium mb-0.5">Berat Sapi</p>
+                                <p id="det-berat" class="font-bold text-gray-800 text-sm">450 kg</p>
+                            </div>
+                            <div class="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100 flex flex-col justify-center">
+                                <p id="det-rfid-code" class="text-[10px] text-emerald-800 font-mono text-center mb-1">Tag: RFID-90871</p>
+                                <button onclick="bunyikanSensorRfid()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-1.5 px-2 rounded-lg text-[10px] flex items-center justify-center gap-1 shadow-sm transition">
+                                    <i class="fa-solid fa-volume-high"></i> Sensor Bunyi
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                        <h3 class="font-bold text-sm text-gray-700">Grafik Monitoring Berat Sapi (kg)</h3>
+                        <div class="h-44 w-full"><canvas id="chartPertumbuhanSapi"></canvas></div>
+                    </div>
+                </section>
+
+                <section id="page-pakan" class="page-section space-y-6">
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+                        <h3 class="font-bold text-sm text-gray-700">Grafik Alokasi Konsumsi Pakan Harian</h3>
+                        <div class="h-44 w-full"><canvas id="chartStokPakan"></canvas></div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+                        <h3 class="font-bold text-sm text-gray-800 mb-1"><i class="fa-solid fa-boxes-stacked text-amber-600 mr-1"></i>Indikator Gudang Penyimpanan Pakan</h3>
+                        <div class="space-y-3 text-xs">
+                            <div class="space-y-1">
+                                <div class="flex justify-between font-medium"><span>Rumput Hijau</span><span class="font-bold text-gray-700">1 Ton (100%)</span></div>
+                                <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden"><div class="bg-emerald-600 h-full" style="width: 100%"></div></div>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between font-medium"><span>Konsentrat Pakan</span><span class="font-bold text-gray-700">700 Kg (70%)</span></div>
+                                <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden"><div class="bg-amber-500 h-full" style="width: 70%"></div></div>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between font-medium"><span>Jagung Fermentasi</span><span class="font-bold text-gray-700">500 Kg (50%)</span></div>
+                                <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden"><div class="bg-teal-600 h-full" style="width: 50%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-kesehatan" class="page-section space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-md font-bold text-gray-800">Riwayat Medis & Imunisasi</h2>
+                        <button onclick="toggleModal('modal-tambah-jadwal')" class="bg-red-700 hover:bg-red-800 text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm transition">
+                            <i class="fa-solid fa-plus mr-1"></i> Tambah Jadwal
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border shadow-sm lg:col-span-1 flex flex-col justify-center">
+                            <h3 class="font-bold text-sm text-gray-700 mb-2 text-center">Status Kesehatan Kandang</h3>
+                            <div class="h-40 w-full"><canvas id="chartKesehatanSapi"></canvas></div>
+                        </div>
+                        
+                        <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm lg:col-span-2 space-y-3">
+                            <h3 class="font-bold text-sm text-gray-800"><i class="fa-solid fa-notes-medical text-red-600 mr-1"></i>Riwayat Kesehatan Sapi Klinis</h3>
+                            <div class="space-y-2 text-xs overflow-y-auto max-h-60 pr-1" id="log-kesehatan-container">
+                                <div class="p-3 bg-red-50/50 rounded-xl border border-red-100">
+                                    <div class="flex justify-between font-bold text-red-900"><span>ID Sapi: SP003 (Guntur)</span><span class="text-[10px] bg-red-200 text-red-800 px-1.5 py-0.2 rounded">Sakit</span></div>
+                                    <p class="text-gray-600 mt-1"><b>Diagnosa:</b> Infeksi Kulit Luar Kompleks</p>
+                                    <p class="text-gray-500"><b>Tindakan:</b> Pembersihan luka antiseptik + Karantina</p>
+                                    <p class="text-[10px] text-gray-400 mt-1">Pemeriksaan: 18 Mei 2026</p>
+                                </div>
+                                <div class="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100">
+                                    <div class="flex justify-between font-bold text-emerald-900"><span>ID Sapi: SP001 (Lembu)</span><span class="text-[10px] bg-emerald-200 text-emerald-800 px-1.5 py-0.2 rounded">Sehat</span></div>
+                                    <p class="text-gray-600 mt-1"><b>Diagnosa:</b> Cek Berkala / Rutin</p>
+                                    <p class="text-gray-500"><b>Tindakan:</b> Suntik Vitamin B-Complex</p>
+                                    <p class="text-[10px] text-gray-400 mt-1">Pemeriksaan: 15 Mei 2026</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-rfid" class="page-section space-y-6">
+                    <h2 class="text-lg font-bold text-gray-800">Sistem Pelacakan Lokasi RFID</h2>
+                    <div class="bg-white p-4 rounded-2xl border space-y-3">
+                        <p class="text-xs text-gray-500">Seluruh modul antena transceiver tersinkronisasi otomatis dengan server.</p>
+                    </div>
+                </section>
+
+                <section id="page-laporan" class="page-section space-y-6">
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center">
+                            <p class="text-[11px] text-gray-400 font-medium">Total Pendapatan</p>
+                            <h4 class="text-sm md:text-lg font-bold text-emerald-700 mt-0.5">Rp 85.0M</h4>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center">
+                            <p class="text-[11px] text-gray-400 font-medium">Total Pengeluaran</p>
+                            <h4 class="text-sm md:text-lg font-bold text-red-600 mt-0.5">Rp 43.0M</h4>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center bg-emerald-50/20">
+                            <p class="text-[11px] text-emerald-800 font-semibold">Keuntungan</p>
+                            <h4 class="text-sm md:text-lg font-bold text-blue-600 mt-0.5">Rp 42.0M</h4>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-gray-700">Grafik Keuntungan Bersih Per Bulan (2026)</h3>
+                            <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded">Real-time</span>
+                        </div>
+                        <div class="h-44 w-full"><canvas id="chartKeuanganBisnis"></canvas></div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="modal-tambah-jadwal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-gray-800 text-sm">Tambah Jadwal Medis Sapi</h3>
+                <button onclick="toggleModal('modal-tambah-jadwal')" class="text-gray-400 hover:text-gray-600 text-sm">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-gray-600 mb-1">ID & Nama Sapi</label>
+                    <input type="text" id="medis-id" placeholder="Contoh: SP001 (Lembu)" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-600 mb-1">Diagnosa / Keluhan</label>
+                    <input type="text" id="medis-diagnosa" placeholder="Contoh: Jadwal Vaksin PMK" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-600 mb-1">Tindakan Medis</label>
+                    <input type="text" id="medis-tindakan" placeholder="Contoh: Injeksi AFTOMUNE 2ml" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-red-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-600 mb-1">Kondisi Status</label>
+                    <select id="medis-status" class="w-full border p-2 rounded-xl focus:outline-none">
+                        <option value="Sehat">Sehat / Berkala</option>
+                        <option value="Observasi">Observasi</option>
+                        <option value="Sakit">Sakit</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="simpanJadwalMedis()" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-semibold py-2 rounded-xl text-xs transition">Simpan Jadwal</button>
+                <button onclick="toggleModal('modal-tambah-jadwal')" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-xs">Batal</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="modal-sapi" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-gray-800 text-sm"><i class="fa-solid fa-cow text-emerald-700 mr-1"></i> Registrasi Sapi Baru</h3>
+                <button onclick="toggleModal('modal-sapi')" class="text-gray-400 hover:text-gray-600 text-sm">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-gray-600 mb-1">ID Sapi</label>
+                        <input type="text" id="sapi-id" placeholder="Contoh: SP004" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none font-bold text-emerald-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-600 mb-1">Tag RFID</label>
+                        <input type="text" id="sapi-rfid" placeholder="RFID-90874" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-600 mb-1">Nama Sapi</label>
+                    <input type="text" id="sapi-nama" placeholder="Contoh: Pedro" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-gray-600 mb-1">Jenis Ras</label>
+                        <input type="text" id="sapi-ras" placeholder="Limousin / Brahman" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-600 mb-1">Umur</label>
+                        <input type="text" id="sapi-umur" placeholder="Contoh: 1.2 tahun" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-gray-600 mb-1">Berat Badan</label>
+                        <input type="text" id="sapi-berat" placeholder="Contoh: 410 kg" class="w-full border p-2 rounded-xl focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-600 mb-1">Kondisi Status</label>
+                        <select id="sapi-status" class="w-full border p-2 rounded-xl focus:outline-none bg-white">
+                            <option value="Sehat">Sehat</option>
+                            <option value="Sakit">Sakit</option>
+                            <option value="Karantina">Karantina</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="simpanSapiBaru()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-xl text-xs shadow-md transition">Simpan Data</button>
+                <button onclick="toggleModal('modal-sapi')" class="bg-gray-100 text-gray-600 hover:bg-gray-200 px-4 py-2.5 rounded-xl text-xs font-medium transition">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-notif" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3">
+            <h3 class="font-bold text-gray-800 border-b pb-2">Notifikasi Otomatis</h3>
+            <div class="text-xs space-y-1.5">
+                <p class="p-2 bg-amber-50 rounded-lg">⚠️ Modul Antena Kandang B Terhubung.</p>
+            </div>
+            <button onclick="toggleModal('modal-notif')" class="w-full bg-gray-200 text-gray-700 py-2 rounded-xl text-xs">Tutup</button>
+        </div>
+    </div>
+
+<div id="modal-user-info" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl text-center">
+            <div class="flex justify-between items-center border-b pb-2 text-left">
+                <h3 class="font-bold text-gray-800 text-sm"><i class="fa-solid fa-id-card text-emerald-700 mr-1"></i> Profil Pengguna</h3>
+                <button onclick="toggleModal('modal-user-info')" class="text-gray-400 hover:text-gray-600 text-sm">✕</button>
+            </div>
+            <div class="flex flex-col items-center py-2">
+                <div class="bg-emerald-100 text-emerald-800 p-4 rounded-full text-3xl mb-2 w-16 h-16 flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-user-gear"></i>
+                </div>
+                <h4 class="font-bold text-lg text-gray-800 id-user-label">Peternak Cerdas</h4>
+                <p class="text-xs text-gray-400">Kelompok 3</p>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-xl border border-gray-100 text-left text-xs space-y-2 font-medium">
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Hak Akses:</span>
+                    <span class="text-emerald-700 font-bold">Super Admin / Pemilik</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Sistem Operasi:</span>
+                    <span class="text-gray-700 os-badge">Memuat...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Status Sinkronisasi:</span>
+                    <span class="text-blue-600 font-semibold animate-pulse"><i class="fa-solid fa-circle-check"></i> Terhubung Cloud</span>
+                </div>
+            </div>
+            <button onclick="toggleModal('modal-user-info')" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-xs font-semibold shadow-sm transition">
+                Tutup Jendela
+            </button>
+        </div>
+    </div>
+
+```html
+  <script>
+        const menuDaftar = [
+            { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie' },
+            { id: 'data-sapi', label: 'Data Sapi', icon: 'fa-cow' },
+            { id: 'pakan', label: 'Pakan', icon: 'fa-wheat-awn' },
+            { id: 'kesehatan', label: 'Kesehatan', icon: 'fa-heart-pulse' },
+            { id: 'rfid', label: 'Pelacakan RFID', icon: 'fa-map-location-dot' },
+            { id: 'laporan', label: 'Laporan', icon: 'fa-file-invoice-dollar' }
+        ];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            membangunNavigasi();
+            detectOS();
+            setTimeout(hilangkanLoadingTerpaksa, 1000);
+        });
+
+        function hilangkanLoadingTerpaksa() {
+            const ls = document.getElementById('loading-screen');
+            if (ls) { ls.classList.add('opacity-0'); setTimeout(() => ls.style.display = 'none', 500); }
+        }
+
+        function membangunNavigasi() {
+            const dNav = document.getElementById('desktop-nav'); 
+            const mNav = document.getElementById('mobile-nav-scroll');
+            
+            if (dNav) dNav.innerHTML = '';
+            if (mNav) mNav.innerHTML = '';
+            
+            menuDaftar.forEach((m, idx) => {
+                if (dNav) {
+                    dNav.innerHTML += `<button onclick="switchPage('${m.id}')" class="nav-btn w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-left transition ${idx===0?'bg-emerald-700 text-white shadow-md':'text-emerald-100 hover:bg-emerald-700/50'}" id="d-btn-${m.id}"><i class="fa-solid ${m.icon} w-5"></i><span>${m.label}</span></button>`;
+                }
+                
+                if (mNav) {
+                    mNav.innerHTML += `<button onclick="switchPage('${m.id}')" class="mobile-nav-btn whitespace-nowrap flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition ${idx===0?'bg-white text-emerald-800':'text-emerald-100 hover:bg-emerald-700/50'}" id="m-btn-${m.id}"><i class="fa-solid ${m.icon}"></i><span>${m.label}</span></button>`;
+                }
+            });
+        }
+
+        function handleLogin() {
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('app-interface').classList.remove('hidden');
+            setTimeout(renderSemuaGrafikAman, 150);
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+            if(document.getElementById('page-' + pageId)) document.getElementById('page-' + pageId).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('bg-emerald-700', 'text-white');
+                b.classList.add('text-emerald-100', 'hover:bg-emerald-700/50');
+            });
+            if(document.getElementById('d-btn-'+pageId)) {
+                document.getElementById('d-btn-'+pageId).classList.add('bg-emerald-700', 'text-white');
+            }
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+                b.classList.remove('bg-white', 'text-emerald-800', 'shadow');
+                b.classList.add('text-emerald-100', 'hover:bg-emerald-700/50');
+            });
+            
+            const activeMobileBtn = document.getElementById('m-btn-' + pageId);
+            if(activeMobileBtn) {
+                activeMobileBtn.classList.remove('text-emerald-100', 'hover:bg-emerald-700/50');
+                activeMobileBtn.classList.add('bg-white', 'text-emerald-800', 'shadow');              
+                activeMobileBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+        }
+
+        function pilihSapi(id, rfid, nama, ras, umur, berat, status) {
+            document.getElementById('det-id').innerText = id;
+            document.getElementById('det-rfid-code').innerText = "Tag: " + rfid;
+            document.getElementById('det-nama').innerText = nama;
+            document.getElementById('det-ras').innerText = ras;
+            document.getElementById('det-umur').innerText = umur;
+            document.getElementById('det-berat').innerText = berat;
+            
+            const badge = document.getElementById('det-status-badge');
+            if (badge) {
+                badge.innerText = status;
+                badge.className = status === 'Sakit' ? "bg-red-100 text-red-800 font-bold px-2.5 py-0.5 rounded-lg text-[10px]" : (status === 'Karantina' ? "bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-lg text-[10px]" : "bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-lg text-[10px]");
+            }
+        }
+
+        // ========================================================
+        // FIX PERBAIKAN: SENSOR SUARA RFID (PAKSA RESUME AUDIO) 🔊
+        // ========================================================
+        function bunyikanSensorRfid() {
+            const rfidEl = document.getElementById('det-rfid-code');
+            const rfidText = rfidEl ? rfidEl.innerText : 'Tag Sapi';
+
+            try {
+                // Buat Audio Context
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // JIKA STATUSNYA SUSPENDED (DIBLOKIR BROWSER), PAKSA RESUME NYALA!
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(1300, audioCtx.currentTime); // Frekuensi Bip IoT
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime); // Volume sound
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.12); // Durasi bip pendek garing
+                
+                console.log("Audio bip berhasil ditembak!");
+            } catch (e) {
+                console.log("Sistem audio diblokir browser:", e);
+            }
+
+            // Tetap panggil alert sebagai indikator cadangan sistem UI
+            alert("🔊 Transceiver Bunyi bip-bip aktif pada " + rfidText);
+        }
+
+        function simpanSapiBaru() {
+            const id = document.getElementById('sapi-id').value;
+            const rfid = document.getElementById('sapi-rfid').value;
+            const nama = document.getElementById('sapi-nama').value;
+            const ras = document.getElementById('sapi-ras').value;
+            const umur = document.getElementById('sapi-umur').value;
+            const berat = document.getElementById('sapi-berat').value;
+            const status = document.getElementById('sapi-status').value;
+
+            if(!id || !rfid || !nama || !ras || !umur || !berat) {
+                alert("Harap lengkapi semua form registrasi sapi!");
+                return;
+            }
+
+            const tbody = document.querySelector('#page-data-sapi table tbody');
+            const badgeColor = status === 'Sakit' ? 'bg-red-100 text-red-800' : (status === 'Karantina' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+
+            const barisBaru = `
+                <tr onclick="pilihSapi('${id}', '${rfid}', '${nama}', '${ras}', '${umur}', '${berat}', '${status}')" class="cursor-pointer hover:bg-gray-50 transition border-b border-gray-100">
+                    <td class="p-3 font-bold text-emerald-700">${id}</td>
+                    <td class="p-3 text-gray-500">${rfid}</td>
+                    <td class="p-3">${nama}</td>
+                    <td class="p-3">${ras}</td>
+                    <td class="p-3"><span class="${badgeColor} px-2 py-0.5 rounded-full text-[10px]">${status}</span></td>
+                </tr>
+            `;
+
+            if (tbody) { tbody.innerHTML = barisBaru + tbody.innerHTML; }
+            toggleModal('modal-sapi');
+
+            document.getElementById('sapi-id').value = '';
+            document.getElementById('sapi-rfid').value = '';
+            document.getElementById('sapi-nama').value = '';
+            document.getElementById('sapi-ras').value = '';
+            document.getElementById('sapi-umur').value = '';
+            document.getElementById('sapi-berat').value = '';
+        }
+
+        function simpanJadwalMedis() {
+            const idSapi = document.getElementById('medis-id').value;
+            const diagnosa = document.getElementById('medis-diagnosa').value;
+            const tindakan = document.getElementById('medis-tindakan').value;
+            const status = document.getElementById('medis-status').value;
+
+            if(!idSapi || !diagnosa || !tindakan) {
+                alert("Harap lengkapi semua kolom form!");
+                return;
+            }
+
+            const container = document.getElementById('log-kesehatan-container');
+            const colorClass = status === 'Sakit' ? 'bg-red-50/50 border-red-100 text-red-900' : (status === 'Observasi' ? 'bg-amber-50/50 border-amber-100 text-amber-900' : 'bg-emerald-50/50 border-emerald-100 text-emerald-900');
+            const badgeColor = status === 'Sakit' ? 'bg-red-200 text-red-800' : (status === 'Observasi' ? 'bg-amber-200 text-amber-800' : 'bg-emerald-200 text-emerald-800');
+
+            const itemBaru = `
+                <div class="p-3 ${colorClass} rounded-xl border">
+                    <div class="flex justify-between font-bold"><span>ID Sapi: ${idSapi}</span><span class="text-[10px] ${badgeColor} px-1.5 py-0.2 rounded">${status}</span></div>
+                    <p class="text-gray-600 mt-1"><b>Diagnosa:</b> ${diagnosa}</p>
+                    <p class="text-gray-500"><b>Tindakan:</b> ${tindakan}</p>
+                    <p class="text-[10px] text-gray-400 mt-1">Pemeriksaan: Hari Ini (Baru)</p>
+                </div>
+            `;
+            
+            if(container) container.innerHTML = itemBaru + container.innerHTML;
+            toggleModal('modal-tambah-jadwal');
+            
+            document.getElementById('medis-id').value = '';
+            document.getElementById('medis-diagnosa').value = '';
+            document.getElementById('medis-tindakan').value = '';
+        }
+
+        function toggleModal(id) {
+            const m = document.getElementById(id); if(m) m.classList.toggle('hidden');
+        }
+
+        function detectOS() {
+            const ua = window.navigator.userAgent; let os = "Terminal Core";
+            if (ua.indexOf("Win") !== -1) os = "Windows";
+            if (ua.indexOf("Android") !== -1) os = "Android";
+            if (ua.indexOf("Mac") !== -1 || ua.indexOf("iPhone") !== -1) os = "iOS/macOS";
+            document.querySelectorAll('.os-badge').forEach(el => el.innerText = os);
+        }
+
+        function renderSemuaGrafikAman() {
+            try {
+                new Chart(document.getElementById('chartDashboardPertumbuhan'), {
+                    type: 'line',
+                    data: { labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei'], datasets: [{ label: 'Rata Populasi', data: [100, 105, 112, 118, 120], borderColor: '#059669', tension: 0.2 }] },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                new Chart(document.getElementById('chartPertumbuhanSapi'), {
+                    type: 'bar',
+                    data: { 
+                        labels: ['SP001', 'SP002', 'SP003'], 
+                        datasets: [
+                            { label: 'Bulan Lalu (kg)', data: [430, 370, 515], backgroundColor: '#94a3b8' },
+                            { label: 'Sekarang (kg)', data: [450, 390, 520], backgroundColor: '#3b82f6' }
+                        ] 
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                new Chart(document.getElementById('chartStokPakan'), {
+                    type: 'line',
+                    data: { labels: ['14 Mei', '15 Mei', '16 Mei', '17 Mei'], datasets: [{ label: 'Konsumsi (kg)', data: [50, 48, 55, 55], borderColor: '#d97706', fill: true, backgroundColor: 'rgba(217,119,6,0.05)' }] },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                new Chart(document.getElementById('chartKesehatanSapi'), {
+                    type: 'doughnut',
+                    data: { labels: ['Sehat', 'Sakit', 'Karantina'], datasets: [{ data: [110, 5, 5], backgroundColor: ['#10b981', '#ef4444', '#f59e0b'] }] },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                new Chart(document.getElementById('chartKeuanganBisnis'), {
+                    type: 'line',
+                    data: { labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei'], datasets: [{ label: 'Keuntungan Bersih (Juta Rp)', data: [30, 34, 38, 39, 42], borderColor: '#2563eb', fill: true, tension: 0.2 }] },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            } catch (e) { console.log("Grafik dialihkan.", e); }
+        }
+    </script>
+</body>
+</html>
